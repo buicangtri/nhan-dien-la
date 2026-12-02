@@ -6,7 +6,7 @@ import pre  # Gọi nguyên vẹn file tiền xử lý ảnh của học sinh
 
 # 1. Cấu hình trang web
 st.set_page_config(page_title="Nhận diện bệnh trên lá cây", page_icon="🌿", layout="centered")
-st.title("🌿 Hệ thống nhận diện bệnh trên lá cây")
+st.title("🌿 HỆ THỐNG NHẬN DIỆN BỆNH TRÊN LÁ CÂY")
 
 # 2. Nạp mô hình
 @st.cache_resource
