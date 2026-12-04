@@ -4,100 +4,132 @@ import numpy as np
 from PIL import Image
 import pre
 
-# 1. Cấu hình trang web
+# 1. Cấu hình trang web màn hình rộng (Widescreen Kiosk)
 st.set_page_config(
-    page_title="LeafGuard AI • Nhận diện bệnh lá cây",
+    page_title="LeafGuard AI • Trạm Chẩn Đoán Bệnh Lá Cây",
     page_icon="🌿",
     layout="wide",
-    initial_sidebar_state="expanded"
+    initial_sidebar_state="collapsed"  # Thu gọn sidebar mặc định để tối đa không gian màn hình chính
 )
 
-# 2. Tùy biến CSS cho giao diện hiện đại, chuyên nghiệp
+# 2. CSS tùy biến cho phong cách Emerald Dark Tech
 st.markdown("""
 <style>
-    /* Ẩn menu mặc định thừa của Streamlit */
     #MainMenu {visibility: hidden;}
     footer {visibility: hidden;}
-    
-    /* Khoảng cách tổng thể */
+
     .block-container {
-        padding-top: 1.5rem;
-        padding-bottom: 2rem;
-        max-width: 1100px;
+        padding-top: 1.2rem;
+        padding-bottom: 1.5rem;
+        max-width: 1360px;
     }
 
-    /* Hero Header */
-    .hero-box {
-        background: linear-gradient(135deg, #064e3b 0%, #15803d 60%, #22c55e 100%);
-        padding: 1.8rem 2rem;
+    /* Banner đầu trang kiểu trạm điều khiển AI */
+    .kiosk-header {
+        background: linear-gradient(135deg, #062c22 0%, #064e3b 55%, #047857 100%);
+        border: 1px solid rgba(16, 185, 129, 0.35);
         border-radius: 16px;
-        color: white;
-        margin-bottom: 1.5rem;
-        box-shadow: 0 10px 25px -5px rgba(22, 163, 74, 0.25);
-    }
-    .hero-title {
-        font-size: 2rem;
-        font-weight: 800;
-        margin: 0;
-        letter-spacing: -0.5px;
-    }
-    .hero-subtitle {
-        font-size: 1rem;
-        opacity: 0.92;
-        margin-top: 0.4rem;
-        margin-bottom: 1rem;
-    }
-    .badge-row {
+        padding: 1.3rem 1.8rem;
+        margin-bottom: 1.2rem;
         display: flex;
+        justify-content: space-between;
+        align-items: center;
         flex-wrap: wrap;
-        gap: 8px;
+        gap: 12px;
+        box-shadow: 0 8px 30px rgba(0, 0, 0, 0.45);
     }
-    .tech-badge {
-        background: rgba(255, 255, 255, 0.18);
-        backdrop-filter: blur(4px);
-        padding: 4px 12px;
-        border-radius: 999px;
-        font-size: 0.8rem;
-        font-weight: 600;
-        border: 1px solid rgba(255, 255, 255, 0.25);
-    }
-
-    /* Khung thẻ nội dung */
-    .card-box {
-        background: #ffffff;
-        border: 1px solid #e2e8f0;
-        border-radius: 14px;
-        padding: 1.25rem;
-        box-shadow: 0 2px 10px rgba(15, 23, 42, 0.04);
-        margin-bottom: 1rem;
-    }
-
-    /* Thẻ kết quả chẩn đoán */
-    .result-banner {
-        padding: 1.2rem 1.4rem;
-        border-radius: 12px;
-        border-left: 6px solid;
-        margin-bottom: 1rem;
-    }
-    .res-healthy { background: #f0fdf4; border-color: #16a34a; color: #14532d; }
-    .res-curled  { background: #eff6ff; border-color: #2563eb; color: #1e3a8a; }
-    .res-spot    { background: #fef2f2; border-color: #dc2626; color: #7f1d1d; }
-    .res-yellow  { background: #fefce8; border-color: #ca8a04; color: #713f12; }
-
-    .result-label {
-        font-size: 1.35rem;
+    .kiosk-title {
+        font-size: 1.75rem;
         font-weight: 800;
-        margin: 0 0 0.25rem 0;
-    }
-    .result-desc {
-        font-size: 0.92rem;
+        color: #ecfdf5;
         margin: 0;
+        letter-spacing: -0.4px;
+    }
+    .kiosk-sub {
+        font-size: 0.92rem;
+        color: #a7f3d0;
+        margin: 0.25rem 0 0 0;
+    }
+    .status-pill-group {
+        display: flex;
+        gap: 8px;
+        flex-wrap: wrap;
+    }
+    .status-pill {
+        background: rgba(6, 78, 59, 0.75);
+        border: 1px solid #34d399;
+        color: #ecfdf5;
+        padding: 5px 12px;
+        border-radius: 999px;
+        font-size: 0.78rem;
+        font-weight: 600;
+    }
+
+    /* Khung tiêu đề từng khu vực */
+    .panel-title {
+        font-size: 1.05rem;
+        font-weight: 700;
+        color: #34d399;
+        text-transform: uppercase;
+        letter-spacing: 0.6px;
+        margin-bottom: 0.6rem;
+        border-bottom: 1px solid #1f2937;
+        padding-bottom: 0.4rem;
+    }
+
+    /* Thẻ kết quả chẩn đoán nổi bật trên nền tối */
+    .diag-card {
+        padding: 1.25rem 1.4rem;
+        border-radius: 14px;
+        border: 1px solid;
+        margin-bottom: 1rem;
+        box-shadow: 0 4px 20px rgba(0, 0, 0, 0.3);
+    }
+    .diag-healthy {
+        background: linear-gradient(145deg, rgba(6, 78, 59, 0.55), rgba(16, 185, 129, 0.15));
+        border-color: #10b981;
+        color: #ecfdf5;
+    }
+    .diag-curled {
+        background: linear-gradient(145deg, rgba(30, 58, 138, 0.55), rgba(59, 130, 246, 0.15));
+        border-color: #3b82f6;
+        color: #eff6ff;
+    }
+    .diag-spot {
+        background: linear-gradient(145deg, rgba(127, 29, 29, 0.55), rgba(239, 68, 68, 0.15));
+        border-color: #ef4444;
+        color: #fef2f2;
+    }
+    .diag-yellow {
+        background: linear-gradient(145deg, rgba(113, 63, 18, 0.55), rgba(234, 179, 8, 0.15));
+        border-color: #eab308;
+        color: #fefce8;
+    }
+
+    .diag-main {
+        font-size: 1.45rem;
+        font-weight: 800;
+        margin: 0 0 0.35rem 0;
+    }
+    .diag-desc {
+        font-size: 0.92rem;
         opacity: 0.9;
+        margin: 0;
+    }
+
+    /* Khung chờ khi chưa chụp ảnh */
+    .standby-box {
+        background: #111827;
+        border: 1px dashed #374151;
+        border-radius: 14px;
+        padding: 3rem 1.5rem;
+        text-align: center;
+        color: #9ca3af;
     }
 </style>
 """, unsafe_allow_html=True)
 
-# 3. Giá trị mặc định an toàn
+# 3. Giá trị mặc định cho bộ lọc tiền xử lý
 DEFAULTS = {
     "hue_range": (10, 90),
     "sat_min": 30,
@@ -127,66 +159,65 @@ CLASS_INFO = [
     {
         "name": "Khỏe mạnh (Healthy)",
         "icon": "✅",
-        "css": "res-healthy",
-        "desc": "Phiến lá xanh đều, bề mặt phẳng, không phát hiện đốm hoại tử hay biến dạng cấu trúc."
+        "css": "diag-healthy",
+        "desc": "Phiến lá xanh đồng đều, bề mặt phẳng, không phát hiện đốm bệnh hay biến dạng cấu trúc."
     },
     {
         "name": "Xoăn lá (Curled)",
         "icon": "🌀",
-        "css": "res-curled",
+        "css": "diag-curled",
         "desc": "Mép hoặc phiến lá có dấu hiệu biến dạng, co rút, uốn lượn bất thường."
     },
     {
         "name": "Đốm lá (Spot)",
         "icon": "🔴",
-        "css": "res-spot",
-        "desc": "Xuất hiện các đốm màu nâu/xám hoặc quầng vàng cục bộ trên bề mặt phiến lá."
+        "css": "diag-spot",
+        "desc": "Xuất hiện các đốm hoại tử màu nâu/xám hoặc quầng vàng cục bộ trên bề mặt phiến lá."
     },
     {
         "name": "Vàng lá (Yellowing)",
         "icon": "🟡",
-        "css": "res-yellow",
-        "desc": "Sắc tố diệp lục suy giảm trên diện rộng, lá chuyển sang tông vàng nhạt hoặc vàng úa."
+        "css": "diag-yellow",
+        "desc": "Sắc tố diệp lục suy giảm trên diện rộng, phiến lá chuyển sang tông vàng nhạt hoặc vàng úa."
     }
 ]
 
-# 5. Thanh bên (Sidebar): Hướng dẫn & Thông tin đề tài
+# 5. Sidebar (mở ra khi bấm mũi tên góc trên bên trái nếu cần xem hướng dẫn chi tiết)
 with st.sidebar:
-    st.markdown("### 🌱 Hướng dẫn sử dụng")
+    st.markdown("### 📋 Quy chuẩn đặt mẫu vật")
     st.info(
-        "1. Đặt **1 chiếc lá đơn lẻ** trên nền trắng hoặc nền đồng màu.\n"
-        "2. Giữ ánh sáng tán xạ đều, tránh bóng râm gắt hoặc ánh đèn phản chiếu.\n"
-        "3. Chụp trực tiếp bằng camera hoặc tải ảnh có sẵn lên hệ thống."
+        "• Đặt **1 chiếc lá đơn lẻ** trên nền trắng hoặc nền trơn đồng màu.\n"
+        "• Giữ ánh sáng tán xạ đều, tránh bóng râm gắt hoặc ánh đèn rọi trực tiếp.\n"
+        "• Đưa lá vào chính giữa khung hình webcam."
     )
-
-    st.markdown("### 🧬 Các trạng thái nhận diện")
+    st.markdown("### 🧬 4 Nhãn phân loại")
     st.markdown(
         "- ✅ **Khỏe mạnh** *(Healthy)*\n"
         "- 🌀 **Xoăn lá** *(Curled)*\n"
         "- 🔴 **Đốm lá** *(Spot)*\n"
         "- 🟡 **Vàng lá** *(Yellowing)*"
     )
-
     st.divider()
-    st.caption("Mô hình lõi: **CNN lush_green_8** (224×224 RGB) • Tiền xử lý: **HSV Contour + CLAHE**")
+    st.caption("Mô hình: CNN lush_green_8 • Kích thước: 224×224 px")
 
-# 6. Banner tiêu đề chính
+# 6. Header Kiosk
 st.markdown("""
-<div class="hero-box">
-    <div class="hero-title">🌿 Hệ Thống Nhận Diện Bệnh Trên Lá Cây</div>
-    <div class="hero-subtitle">Ứng dụng mạng nơ-ron tích chập (CNN) & xử lý ảnh thị giác máy tính hỗ trợ chẩn đoán sớm bệnh lý thực vật</div>
-    <div class="badge-row">
-        <span class="tech-badge">Kiến trúc: lush_green_8</span>
-        <span class="tech-badge">Đầu vào: 224 × 224 px</span>
-        <span class="tech-badge">Phân loại: 4 trạng thái</span>
+<div class="kiosk-header">
+    <div>
+        <div class="kiosk-title">🌿 HỆ THỐNG NHẬN DIỆN BỆNH TRÊN LÁ CÂY</div>
+        <div class="kiosk-sub">Trạm phân tích thị giác máy tính thời gian thực • Mô hình mạng nơ-ron tích chập (CNN)</div>
+    </div>
+    <div class="status-pill-group">
+        <span class="status-pill">● Sẵn sàng nhận diện</span>
+        <span class="status-pill">CNN: lush_green_8</span>
+        <span class="status-pill">224 × 224 px</span>
     </div>
 </div>
 """, unsafe_allow_html=True)
 
-# 7. Bảng tinh chỉnh nâng cao (thu gọn gọn gàng)
+# 7. Bảng tinh chỉnh nâng cao (ẩn gọn trong 1 thanh ngang)
 with st.expander("⚙️ Tùy chọn nâng cao: Tinh chỉnh thông số tiền xử lý ảnh (pre.py)"):
-    st.caption("Điều chỉnh ngưỡng lọc màu không gian HSV và cân bằng sáng phù hợp với điều kiện ánh sáng thực tế tại hội trường:")
-    col_a, col_b = st.columns(2)
+    col_a, col_b = st.columns(2, gap="large")
     with col_a:
         hue_min, hue_max = st.slider(
             "Dải sắc độ màu Hue (Vàng/Nâu → Xanh)",
@@ -223,7 +254,7 @@ with st.expander("⚙️ Tùy chọn nâng cao: Tinh chỉnh thông số tiền 
         use_clahe = st.checkbox(
             "Bật cân bằng sáng cục bộ (CLAHE)",
             key="use_clahe",
-            help="Tắt nếu ánh sáng phòng quá gắt gây bóng lóa làm nhầm lá xanh sang lá xoăn."
+            help="Tắt nếu ánh sáng khu trưng bày quá gắt gây bóng lóa làm nhầm lá xanh sang lá xoăn."
         )
         clahe_clip = st.slider(
             "Mức tăng tương phản (Clip Limit)",
@@ -235,71 +266,84 @@ with st.expander("⚙️ Tùy chọn nâng cao: Tinh chỉnh thông số tiền 
 
     st.button("🔄 Khôi phục thông số mặc định", on_click=reset_params)
 
-# 8. Khu vực nhập dữ liệu (2 Tab)
-tab1, tab2 = st.tabs(["📁 Chọn ảnh từ thư viện", "📸 Chụp ảnh trực tiếp"])
+# 8. Bố cục chính 2 cột song song trên màn hình máy tính
+left_pane, right_pane = st.columns([1.05, 1.15], gap="large")
 
 image_source = None
-with tab1:
-    uploaded_file = st.file_uploader("Kéo thả hoặc chọn tệp ảnh lá cây (JPG, JPEG, PNG)", type=["jpg", "jpeg", "png"])
-    if uploaded_file is not None:
-        image_source = uploaded_file
 
-with tab2:
-    camera_photo = st.camera_input("Đưa chiếc lá vào giữa khung hình và bấm nút chụp")
-    if camera_photo is not None:
-        image_source = camera_photo
+with left_pane:
+    st.markdown('<div class="panel-title">1. Thu nhận hình ảnh mẫu vật</div>', unsafe_allow_html=True)
+    # Ưu tiên tab Webcam lên đầu để phục vụ trình diễn trực tiếp
+    tab_cam, tab_file = st.tabs(["🎥 Chụp từ Webcam / Điện thoại", "📁 Tải ảnh mẫu có sẵn"])
 
-# 9. Xử lý và hiển thị kết quả trực quan
-if image_source is not None:
-    image = Image.open(image_source)
-    img_rgb = np.array(image.convert("RGB"))
+    with tab_cam:
+        camera_photo = st.camera_input("Đưa lá cây vào khung hình webcam và bấm Take Photo")
+        if camera_photo is not None:
+            image_source = camera_photo
 
-    with st.spinner("Đang tách vùng lá và phân tích đặc trưng CNN..."):
-        processed_img = pre.preprocessing(
-            img_rgb,
-            hue_min=hue_min,
-            hue_max=hue_max,
-            sat_min=sat_min,
-            val_min=val_min,
-            morph_size=morph_size,
-            pad_ratio=pad_percent / 100.0,
-            use_clahe=use_clahe,
-            clahe_clip=clahe_clip
-        )
+    with tab_file:
+        uploaded_file = st.file_uploader("Chọn tệp ảnh từ máy tính (JPG, JPEG, PNG)", type=["jpg", "jpeg", "png"])
+        if uploaded_file is not None:
+            image_source = uploaded_file
 
-    if processed_img is None:
-        st.error("⚠️ Không tách được vùng lá cây theo ngưỡng màu hiện tại. Hãy mở **Tùy chọn nâng cao** và giảm nhẹ **Saturation / Value tối thiểu**!")
+with right_pane:
+    st.markdown('<div class="panel-title">2. Phân tích thị giác & Kết quả chẩn đoán</div>', unsafe_allow_html=True)
+
+    if image_source is None:
+        st.markdown("""
+        <div class="standby-box">
+            <div style="font-size: 2.5rem; margin-bottom: 0.5rem;">🔬</div>
+            <div style="font-size: 1.1rem; font-weight: 700; color: #e5e7eb;">Đang chờ hình ảnh mẫu lá cây...</div>
+            <p style="font-size: 0.9rem; margin-top: 0.4rem;">
+                Hãy đưa <b>1 chiếc lá đơn lẻ</b> lên nền đồng màu trước ống kính webcam bên trái và bấm chụp để hệ thống phân tích.
+            </p>
+        </div>
+        """, unsafe_allow_html=True)
     else:
-        img_input = np.expand_dims(processed_img, axis=0)
-        prediction = model.predict(img_input)[0]
-        best_idx = int(np.argmax(prediction))
-        confidence = float(prediction[best_idx]) * 100
-        res = CLASS_INFO[best_idx]
+        image = Image.open(image_source)
+        img_rgb = np.array(image.convert("RGB"))
 
-        st.markdown("---")
-        left_col, right_col = st.columns([1.15, 1], gap="large")
+        with st.spinner("Đang tách nền HSV và chạy mạng nơ-ron tích chập..."):
+            processed_img = pre.preprocessing(
+                img_rgb,
+                hue_min=hue_min,
+                hue_max=hue_max,
+                sat_min=sat_min,
+                val_min=val_min,
+                morph_size=morph_size,
+                pad_ratio=pad_percent / 100.0,
+                use_clahe=use_clahe,
+                clahe_clip=clahe_clip
+            )
 
-        with left_col:
-            st.markdown("#### 🖼️ Trực quan hóa tiền xử lý")
-            img_c1, img_c2 = st.columns(2)
-            with img_c1:
-                st.image(image, caption="Ảnh gốc đầu vào", use_container_width=True)
-            with img_c2:
-                st.image(processed_img, caption="Vùng lá đã trích xuất (224×224)", use_container_width=True)
+        if processed_img is None:
+            st.error("⚠️ Không tìm thấy vùng lá cây phù hợp! Hãy mở **Tùy chọn nâng cao** phía trên và giảm nhẹ **Saturation / Value tối thiểu**.")
+        else:
+            img_input = np.expand_dims(processed_img, axis=0)
+            prediction = model.predict(img_input)[0]
+            best_idx = int(np.argmax(prediction))
+            confidence = float(prediction[best_idx]) * 100
+            res = CLASS_INFO[best_idx]
 
-        with right_col:
-            st.markdown("#### 📊 Kết quả chẩn đoán")
+            # Thẻ kết luận chính
             st.markdown(f"""
-            <div class="result-banner {res['css']}">
-                <div class="result-label">{res['icon']} {res['name']} — {confidence:.1f}%</div>
-                <div class="result-desc">{res['desc']}</div>
+            <div class="diag-card {res['css']}">
+                <div class="diag-main">{res['icon']} {res['name']} — {confidence:.1f}%</div>
+                <div class="diag-desc">{res['desc']}</div>
             </div>
             """, unsafe_allow_html=True)
 
-            st.markdown("**Phân bổ xác suất dự đoán:**")
-            for i, info in enumerate(CLASS_INFO):
-                prob = float(prediction[i])
-                c_label, c_val = st.columns([3, 1])
-                c_label.write(f"{info['icon']} {info['name']}")
-                c_val.markdown(f"<div style='text-align:right; font-weight:600;'>{prob*100:.2f}%</div>", unsafe_allow_html=True)
-                st.progress(prob)
+            # Chia đôi phần dưới cột phải: Ảnh đã tách vùng lá & Biểu đồ xác suất 4 nhãn
+            sub_img, sub_chart = st.columns([0.85, 1.15], gap="medium")
+
+            with sub_img:
+                st.image(processed_img, caption="Vùng lá đã trích xuất (224×224)", use_container_width=True)
+
+            with sub_chart:
+                st.markdown("**Độ tin cậy từng trạng thái:**")
+                for i, info in enumerate(CLASS_INFO):
+                    prob = float(prediction[i])
+                    c1, c2 = st.columns([3, 1])
+                    c1.markdown(f"<span style='font-size:0.88rem;'>{info['icon']} {info['name'].split(' (')[0]}</span>", unsafe_allow_html=True)
+                    c2.markdown(f"<div style='text-align:right; font-size:0.88rem; font-weight:700; color:#34d399;'>{prob*100:.1f}%</div>", unsafe_allow_html=True)
+                    st.progress(prob)
