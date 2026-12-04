@@ -9,7 +9,7 @@ st.set_page_config(
     page_title="LeafGuard AI • Trạm Chẩn Đoán Bệnh Lá Cây",
     page_icon="🌿",
     layout="wide",
-    initial_sidebar_state="collapsed"  # Thu gọn sidebar mặc định để tối đa không gian màn hình chính
+    initial_sidebar_state="collapsed"
 )
 
 # 2. CSS tùy biến cho phong cách Emerald Dark Tech
@@ -24,7 +24,7 @@ st.markdown("""
         max-width: 1360px;
     }
 
-    /* Banner đầu trang kiểu trạm điều khiển AI */
+    /* Banner đầu trang */
     .kiosk-header {
         background: linear-gradient(135deg, #062c22 0%, #064e3b 55%, #047857 100%);
         border: 1px solid rgba(16, 185, 129, 0.35);
@@ -65,7 +65,7 @@ st.markdown("""
         font-weight: 600;
     }
 
-    /* Khung tiêu đề từng khu vực */
+    /* Tiêu đề từng khu vực */
     .panel-title {
         font-size: 1.05rem;
         font-weight: 700;
@@ -77,7 +77,7 @@ st.markdown("""
         padding-bottom: 0.4rem;
     }
 
-    /* Thẻ kết quả chẩn đoán nổi bật trên nền tối */
+    /* Thẻ kết quả chẩn đoán */
     .diag-card {
         padding: 1.25rem 1.4rem;
         border-radius: 14px;
@@ -117,7 +117,7 @@ st.markdown("""
         margin: 0;
     }
 
-    /* Khung chờ khi chưa chụp ảnh */
+    /* Khung chờ */
     .standby-box {
         background: #111827;
         border: 1px dashed #374151;
@@ -129,7 +129,7 @@ st.markdown("""
 </style>
 """, unsafe_allow_html=True)
 
-# 3. Giá trị mặc định cho bộ lọc tiền xử lý
+# 3. Khởi tạo trạng thái lưu trữ trong phiên làm việc (Session State)
 DEFAULTS = {
     "hue_range": (10, 90),
     "sat_min": 30,
@@ -143,6 +143,13 @@ DEFAULTS = {
 for key, val in DEFAULTS.items():
     if key not in st.session_state:
         st.session_state[key] = val
+
+if "current_image" not in st.session_state:
+    st.session_state.current_image = None
+if "last_source_id" not in st.session_state:
+    st.session_state.last_source_id = None
+if "diag_result" not in st.session_state:
+    st.session_state.diag_result = None
 
 def reset_params():
     for key, val in DEFAULTS.items():
@@ -182,13 +189,13 @@ CLASS_INFO = [
     }
 ]
 
-# 5. Sidebar (mở ra khi bấm mũi tên góc trên bên trái nếu cần xem hướng dẫn chi tiết)
+# 5. Sidebar hướng dẫn
 with st.sidebar:
     st.markdown("### 📋 Quy chuẩn đặt mẫu vật")
     st.info(
         "• Đặt **1 chiếc lá đơn lẻ** trên nền trắng hoặc nền trơn đồng màu.\n"
         "• Giữ ánh sáng tán xạ đều, tránh bóng râm gắt hoặc ánh đèn rọi trực tiếp.\n"
-        "• Đưa lá vào chính giữa khung hình webcam."
+        "• Bấm **Chẩn đoán bệnh lá** để phân tích hoặc chạy lại sau khi chỉnh thông số."
     )
     st.markdown("### 🧬 4 Nhãn phân loại")
     st.markdown(
@@ -215,7 +222,7 @@ st.markdown("""
 </div>
 """, unsafe_allow_html=True)
 
-# 7. Bảng tinh chỉnh nâng cao (ẩn gọn trong 1 thanh ngang)
+# 7. Bảng tinh chỉnh nâng cao
 with st.expander("⚙️ Tùy chọn nâng cao: Tinh chỉnh thông số tiền xử lý ảnh (pre.py)"):
     col_a, col_b = st.columns(2, gap="large")
     with col_a:
@@ -266,84 +273,116 @@ with st.expander("⚙️ Tùy chọn nâng cao: Tinh chỉnh thông số tiền 
 
     st.button("🔄 Khôi phục thông số mặc định", on_click=reset_params)
 
-# 8. Bố cục chính 2 cột song song trên màn hình máy tính
+# 8. Bố cục chính 2 cột song song
 left_pane, right_pane = st.columns([1.05, 1.15], gap="large")
-
-image_source = None
 
 with left_pane:
     st.markdown('<div class="panel-title">1. Thu nhận hình ảnh mẫu vật</div>', unsafe_allow_html=True)
-    # Ưu tiên tab Webcam lên đầu để phục vụ trình diễn trực tiếp
     tab_cam, tab_file = st.tabs(["🎥 Chụp từ Webcam / Điện thoại", "📁 Tải ảnh mẫu có sẵn"])
 
+    new_source = None
     with tab_cam:
         camera_photo = st.camera_input("Đưa lá cây vào khung hình webcam và bấm Take Photo")
         if camera_photo is not None:
-            image_source = camera_photo
+            new_source = camera_photo
 
     with tab_file:
         uploaded_file = st.file_uploader("Chọn tệp ảnh từ máy tính (JPG, JPEG, PNG)", type=["jpg", "jpeg", "png"])
         if uploaded_file is not None:
-            image_source = uploaded_file
+            new_source = uploaded_file
+
+    # Lưu ảnh mới vào bộ nhớ tạm nếu người dùng vừa chụp hoặc vừa tải ảnh khác
+    if new_source is not None:
+        source_id = f"{new_source.name}_{new_source.size}"
+        if source_id != st.session_state.last_source_id:
+            st.session_state.current_image = Image.open(new_source).convert("RGB")
+            st.session_state.last_source_id = source_id
+            st.session_state.diag_result = None  # Xóa kết quả cũ khi có ảnh mới
+
+    # Hiển thị nút bấm Chẩn đoán nổi bật ngay bên dưới khung thu nhận ảnh
+    if st.session_state.current_image is not None:
+        st.markdown("<div style='height: 8px;'></div>", unsafe_allow_html=True)
+        run_diag = st.button(
+            "🔍 CHẨN ĐOÁN BỆNH LÁ NGAY",
+            type="primary",
+            use_container_width=True
+        )
+        if run_diag:
+            img_rgb = np.array(st.session_state.current_image)
+            with st.spinner("Đang tách nền HSV và chạy mạng nơ-ron tích chập..."):
+                processed_img = pre.preprocessing(
+                    img_rgb,
+                    hue_min=hue_min,
+                    hue_max=hue_max,
+                    sat_min=sat_min,
+                    val_min=val_min,
+                    morph_size=morph_size,
+                    pad_ratio=pad_percent / 100.0,
+                    use_clahe=use_clahe,
+                    clahe_clip=clahe_clip
+                )
+
+            if processed_img is None:
+                st.session_state.diag_result = {"status": "error"}
+            else:
+                img_input = np.expand_dims(processed_img, axis=0)
+                prediction = model.predict(img_input)[0]
+                st.session_state.diag_result = {
+                    "status": "ok",
+                    "processed_img": processed_img,
+                    "prediction": prediction
+                }
 
 with right_pane:
     st.markdown('<div class="panel-title">2. Phân tích thị giác & Kết quả chẩn đoán</div>', unsafe_allow_html=True)
 
-    if image_source is None:
+    if st.session_state.current_image is None:
         st.markdown("""
         <div class="standby-box">
             <div style="font-size: 2.5rem; margin-bottom: 0.5rem;">🔬</div>
-            <div style="font-size: 1.1rem; font-weight: 700; color: #e5e7eb;">Đang chờ hình ảnh mẫu lá cây...</div>
+            <div style="font-size: 1.1rem; font-weight: 700; color: #e5e7eb;">Chưa có dữ liệu ảnh mẫu</div>
             <p style="font-size: 0.9rem; margin-top: 0.4rem;">
-                Hãy đưa <b>1 chiếc lá đơn lẻ</b> lên nền đồng màu trước ống kính webcam bên trái và bấm chụp để hệ thống phân tích.
+                Hãy chụp ảnh từ webcam hoặc tải tệp ảnh ở cột bên trái, sau đó bấm nút <b>🔍 CHẨN ĐOÁN BỆNH LÁ NGAY</b>.
             </p>
         </div>
         """, unsafe_allow_html=True)
+
+    elif st.session_state.diag_result is None:
+        # Đã có ảnh nhưng chưa bấm nút Chẩn đoán
+        st.image(st.session_state.current_image, caption="Ảnh mẫu sẵn sàng phân tích", use_container_width=True)
+        st.info("👈 Ảnh đã được nạp. Hãy bấm nút **🔍 CHẨN ĐOÁN BỆNH LÁ NGAY** ở cột bên trái để xem kết quả!")
+
+    elif st.session_state.diag_result["status"] == "error":
+        st.error("⚠️ Không tìm thấy vùng lá cây phù hợp với ngưỡng màu hiện tại! Hãy mở **Tùy chọn nâng cao**, giảm nhẹ **Saturation / Value tối thiểu**, sau đó bấm lại nút **🔍 CHẨN ĐOÁN BỆNH LÁ NGAY**.")
+
     else:
-        image = Image.open(image_source)
-        img_rgb = np.array(image.convert("RGB"))
+        processed_img = st.session_state.diag_result["processed_img"]
+        prediction = st.session_state.diag_result["prediction"]
+        best_idx = int(np.argmax(prediction))
+        confidence = float(prediction[best_idx]) * 100
+        res = CLASS_INFO[best_idx]
 
-        with st.spinner("Đang tách nền HSV và chạy mạng nơ-ron tích chập..."):
-            processed_img = pre.preprocessing(
-                img_rgb,
-                hue_min=hue_min,
-                hue_max=hue_max,
-                sat_min=sat_min,
-                val_min=val_min,
-                morph_size=morph_size,
-                pad_ratio=pad_percent / 100.0,
-                use_clahe=use_clahe,
-                clahe_clip=clahe_clip
-            )
+        # Thẻ kết luận chính
+        st.markdown(f"""
+        <div class="diag-card {res['css']}">
+            <div class="diag-main">{res['icon']} {res['name']} — {confidence:.1f}%</div>
+            <div class="diag-desc">{res['desc']}</div>
+        </div>
+        """, unsafe_allow_html=True)
 
-        if processed_img is None:
-            st.error("⚠️ Không tìm thấy vùng lá cây phù hợp! Hãy mở **Tùy chọn nâng cao** phía trên và giảm nhẹ **Saturation / Value tối thiểu**.")
-        else:
-            img_input = np.expand_dims(processed_img, axis=0)
-            prediction = model.predict(img_input)[0]
-            best_idx = int(np.argmax(prediction))
-            confidence = float(prediction[best_idx]) * 100
-            res = CLASS_INFO[best_idx]
+        # Chia đôi phần dưới cột phải: Ảnh đã tách vùng lá & Biểu đồ xác suất 4 nhãn
+        sub_img, sub_chart = st.columns([0.85, 1.15], gap="medium")
 
-            # Thẻ kết luận chính
-            st.markdown(f"""
-            <div class="diag-card {res['css']}">
-                <div class="diag-main">{res['icon']} {res['name']} — {confidence:.1f}%</div>
-                <div class="diag-desc">{res['desc']}</div>
-            </div>
-            """, unsafe_allow_html=True)
+        with sub_img:
+            st.image(processed_img, caption="Vùng lá đã trích xuất (224×224)", use_container_width=True)
 
-            # Chia đôi phần dưới cột phải: Ảnh đã tách vùng lá & Biểu đồ xác suất 4 nhãn
-            sub_img, sub_chart = st.columns([0.85, 1.15], gap="medium")
+        with sub_chart:
+            st.markdown("**Độ tin cậy từng trạng thái:**")
+            for i, info in enumerate(CLASS_INFO):
+                prob = float(prediction[i])
+                c1, c2 = st.columns([3, 1])
+                c1.markdown(f"<span style='font-size:0.88rem;'>{info['icon']} {info['name'].split(' (')[0]}</span>", unsafe_allow_html=True)
+                c2.markdown(f"<div style='text-align:right; font-size:0.88rem; font-weight:700; color:#34d399;'>{prob*100:.1f}%</div>", unsafe_allow_html=True)
+                st.progress(prob)
 
-            with sub_img:
-                st.image(processed_img, caption="Vùng lá đã trích xuất (224×224)", use_container_width=True)
-
-            with sub_chart:
-                st.markdown("**Độ tin cậy từng trạng thái:**")
-                for i, info in enumerate(CLASS_INFO):
-                    prob = float(prediction[i])
-                    c1, c2 = st.columns([3, 1])
-                    c1.markdown(f"<span style='font-size:0.88rem;'>{info['icon']} {info['name'].split(' (')[0]}</span>", unsafe_allow_html=True)
-                    c2.markdown(f"<div style='text-align:right; font-size:0.88rem; font-weight:700; color:#34d399;'>{prob*100:.1f}%</div>", unsafe_allow_html=True)
-                    st.progress(prob)
+        st.caption("💡 Mẹo: Nếu muốn thử bộ thông số lọc màu mới trên chính bức ảnh này, hãy mở **Tùy chọn nâng cao**, kéo thanh trượt rồi bấm lại nút **🔍 CHẨN ĐOÁN BỆNH LÁ NGAY**.")
