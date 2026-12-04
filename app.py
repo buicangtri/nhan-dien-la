@@ -6,7 +6,7 @@ import pre
 
 # 1. Cấu hình trang web màn hình rộng (Widescreen Kiosk)
 st.set_page_config(
-    page_title="LeafGuard AI • Trạm Chẩn Đoán Bệnh Lá Cây",
+    page_title="LeafGuard AI • Hệ Thống Phân Loại Trạng Thái Lá Cây",
     page_icon="🌿",
     layout="wide",
     initial_sidebar_state="collapsed"
@@ -77,7 +77,7 @@ st.markdown("""
         padding-bottom: 0.4rem;
     }
 
-    /* Thẻ kết quả chẩn đoán */
+    /* Thẻ kết quả phân loại */
     .diag-card {
         padding: 1.25rem 1.4rem;
         border-radius: 14px;
@@ -109,11 +109,6 @@ st.markdown("""
     .diag-main {
         font-size: 1.45rem;
         font-weight: 800;
-        margin: 0 0 0.35rem 0;
-    }
-    .diag-desc {
-        font-size: 0.92rem;
-        opacity: 0.9;
         margin: 0;
     }
 
@@ -167,25 +162,21 @@ CLASS_INFO = [
         "name": "Khỏe mạnh (Healthy)",
         "icon": "✅",
         "css": "diag-healthy",
-        "desc": "Phiến lá xanh đồng đều, bề mặt phẳng, không phát hiện đốm bệnh hay biến dạng cấu trúc."
     },
     {
         "name": "Xoăn lá (Curled)",
         "icon": "🌀",
         "css": "diag-curled",
-        "desc": "Mép hoặc phiến lá có dấu hiệu biến dạng, co rút, uốn lượn bất thường."
     },
     {
         "name": "Đốm lá (Spot)",
         "icon": "🔴",
         "css": "diag-spot",
-        "desc": "Xuất hiện các đốm hoại tử màu nâu/xám hoặc quầng vàng cục bộ trên bề mặt phiến lá."
     },
     {
         "name": "Vàng lá (Yellowing)",
         "icon": "🟡",
         "css": "diag-yellow",
-        "desc": "Sắc tố diệp lục suy giảm trên diện rộng, phiến lá chuyển sang tông vàng nhạt hoặc vàng úa."
     }
 ]
 
@@ -195,7 +186,7 @@ with st.sidebar:
     st.info(
         "• Đặt **1 chiếc lá đơn lẻ** trên nền trắng hoặc nền trơn đồng màu.\n"
         "• Giữ ánh sáng tán xạ đều, tránh bóng râm gắt hoặc ánh đèn rọi trực tiếp.\n"
-        "• Bấm **Chẩn đoán bệnh lá** để phân tích hoặc chạy lại sau khi chỉnh thông số."
+        "• Bấm **KIỂM TRA** để phân tích hoặc chạy lại sau khi chỉnh thông số."
     )
     st.markdown("### 🧬 4 Nhãn phân loại")
     st.markdown(
@@ -211,11 +202,11 @@ with st.sidebar:
 st.markdown("""
 <div class="kiosk-header">
     <div>
-        <div class="kiosk-title">🌿 HỆ THỐNG NHẬN DIỆN BỆNH TRÊN LÁ CÂY</div>
+        <div class="kiosk-title">🌿 HỆ THỐNG NHẬN DIỆN TRẠNG THÁI LÁ CÂY</div>
         <div class="kiosk-sub">Trạm phân tích thị giác máy tính thời gian thực • Mô hình mạng nơ-ron tích chập (CNN)</div>
     </div>
     <div class="status-pill-group">
-        <span class="status-pill">● Sẵn sàng nhận diện</span>
+        <span class="status-pill">● Sẵn sàng kiểm tra</span>
         <span class="status-pill">CNN: lush_green_8</span>
         <span class="status-pill">224 × 224 px</span>
     </div>
@@ -247,16 +238,16 @@ with st.expander("⚙️ Tùy chọn nâng cao: Tinh chỉnh thông số tiền 
 
     with col_b:
         morph_size = st.slider(
-            "Kích thước lấp lỗ đốm bệnh (Morphology)",
+            "Kích thước lấp lỗ vùng đốm (Morphology)",
             min_value=3, max_value=31, step=2,
             key="morph_size",
-            help="Lấp đầy các vết đốm sẫm màu bên trong lá để khung cắt liền mạch."
+            help="Lấp đầy các vết sẫm màu bên trong lá để khung cắt liền mạch."
         )
         pad_percent = st.slider(
             "Mở rộng lề khung cắt (%)",
             min_value=0, max_value=25,
             key="pad_percent",
-            help="Nới rộng khung cắt xung quanh để không làm mất viền lá bị xoăn."
+            help="Nới rộng khung cắt xung quanh để không làm mất viền lá."
         )
         use_clahe = st.checkbox(
             "Bật cân bằng sáng cục bộ (CLAHE)",
@@ -268,7 +259,7 @@ with st.expander("⚙️ Tùy chọn nâng cao: Tinh chỉnh thông số tiền 
             min_value=0.5, max_value=3.0, step=0.1,
             key="clahe_clip",
             disabled=not st.session_state["use_clahe"],
-            help="Giữ mức thấp (0.8–1.2) cho lá xanh; tăng nhẹ (1.5–2.0) khi đốm bệnh bị mờ."
+            help="Giữ mức thấp (0.8–1.2) cho lá xanh; tăng nhẹ (1.5–2.0) khi chi tiết trên lá bị mờ."
         )
 
     st.button("🔄 Khôi phục thông số mặc định", on_click=reset_params)
@@ -297,13 +288,13 @@ with left_pane:
         if source_id != st.session_state.last_source_id:
             st.session_state.current_image = Image.open(new_source).convert("RGB")
             st.session_state.last_source_id = source_id
-            st.session_state.diag_result = None  # Xóa kết quả cũ khi có ảnh mới
+            st.session_state.diag_result = None
 
-    # Hiển thị nút bấm Chẩn đoán nổi bật ngay bên dưới khung thu nhận ảnh
+    # Nút bấm Kiểm tra ngay bên dưới khung thu nhận ảnh
     if st.session_state.current_image is not None:
         st.markdown("<div style='height: 8px;'></div>", unsafe_allow_html=True)
         run_diag = st.button(
-            "🔍 CHẨN ĐOÁN BỆNH LÁ NGAY",
+            "🔍 KIỂM TRA",
             type="primary",
             use_container_width=True
         )
@@ -334,7 +325,7 @@ with left_pane:
                 }
 
 with right_pane:
-    st.markdown('<div class="panel-title">2. Phân tích thị giác & Kết quả chẩn đoán</div>', unsafe_allow_html=True)
+    st.markdown('<div class="panel-title">2. Phân tích thị giác & Kết quả kiểm tra</div>', unsafe_allow_html=True)
 
     if st.session_state.current_image is None:
         st.markdown("""
@@ -342,18 +333,17 @@ with right_pane:
             <div style="font-size: 2.5rem; margin-bottom: 0.5rem;">🔬</div>
             <div style="font-size: 1.1rem; font-weight: 700; color: #e5e7eb;">Chưa có dữ liệu ảnh mẫu</div>
             <p style="font-size: 0.9rem; margin-top: 0.4rem;">
-                Hãy chụp ảnh từ webcam hoặc tải tệp ảnh ở cột bên trái, sau đó bấm nút <b>🔍 CHẨN ĐOÁN BỆNH LÁ NGAY</b>.
+                Hãy chụp ảnh từ webcam hoặc tải tệp ảnh ở cột bên trái, sau đó bấm nút <b>🔍 KIỂM TRA</b>.
             </p>
         </div>
         """, unsafe_allow_html=True)
 
     elif st.session_state.diag_result is None:
-        # Đã có ảnh nhưng chưa bấm nút Chẩn đoán
         st.image(st.session_state.current_image, caption="Ảnh mẫu sẵn sàng phân tích", use_container_width=True)
-        st.info("👈 Ảnh đã được nạp. Hãy bấm nút **🔍 CHẨN ĐOÁN BỆNH LÁ NGAY** ở cột bên trái để xem kết quả!")
+        st.info("👈 Ảnh đã được nạp. Hãy bấm nút **🔍 KIỂM TRA** ở cột bên trái để xem kết quả!")
 
     elif st.session_state.diag_result["status"] == "error":
-        st.error("⚠️ Không tìm thấy vùng lá cây phù hợp với ngưỡng màu hiện tại! Hãy mở **Tùy chọn nâng cao**, giảm nhẹ **Saturation / Value tối thiểu**, sau đó bấm lại nút **🔍 CHẨN ĐOÁN BỆNH LÁ NGAY**.")
+        st.error("⚠️ Không tìm thấy vùng lá cây phù hợp với ngưỡng màu hiện tại! Hãy mở **Tùy chọn nâng cao**, giảm nhẹ **Saturation / Value tối thiểu**, sau đó bấm lại nút **🔍 KIỂM TRA**.")
 
     else:
         processed_img = st.session_state.diag_result["processed_img"]
@@ -362,11 +352,10 @@ with right_pane:
         confidence = float(prediction[best_idx]) * 100
         res = CLASS_INFO[best_idx]
 
-        # Thẻ kết luận chính
+        # Thẻ kết luận chính (chỉ hiển thị nhãn và tỷ lệ %)
         st.markdown(f"""
         <div class="diag-card {res['css']}">
             <div class="diag-main">{res['icon']} {res['name']} — {confidence:.1f}%</div>
-            <div class="diag-desc">{res['desc']}</div>
         </div>
         """, unsafe_allow_html=True)
 
@@ -385,4 +374,4 @@ with right_pane:
                 c2.markdown(f"<div style='text-align:right; font-size:0.88rem; font-weight:700; color:#34d399;'>{prob*100:.1f}%</div>", unsafe_allow_html=True)
                 st.progress(prob)
 
-        st.caption("💡 Mẹo: Nếu muốn thử bộ thông số lọc màu mới trên chính bức ảnh này, hãy mở **Tùy chọn nâng cao**, kéo thanh trượt rồi bấm lại nút **🔍 CHẨN ĐOÁN BỆNH LÁ NGAY**.")
+        st.caption("💡 Mẹo: Nếu muốn thử bộ thông số lọc màu mới trên chính bức ảnh này, hãy mở **Tùy chọn nâng cao**, kéo thanh trượt rồi bấm lại nút **🔍 KIỂM TRA**.")
